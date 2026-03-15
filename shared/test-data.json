@@ -1,0 +1,11 @@
+{
+  "name": "singlebin-test",
+  "version": "1.0.0",
+  "description": "Test data for single binary compilation comparison",
+  "features": ["file-io", "json-parsing", "env-access", "arg-parsing"],
+  "nested": {
+    "deep": {
+      "value": 42
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://tsdown.dev/schema.json",
+  "entry": ["cli.ts"],
+  "exe": {
+    "seaConfig": {
+      "disableExperimentalSEAWarning": true,
+      "useCodeCache": true
+    }
+  }
+}

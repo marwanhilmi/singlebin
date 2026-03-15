@@ -1,0 +1,4 @@
+dist/
+*.blob
+node_modules/
+.DS_Store

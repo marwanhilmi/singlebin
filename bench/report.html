@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Single Binary Compilation Report</title>
+    <style>
+      :root {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --border: #30363d;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --accent: #58a6ff;
+        --green: #3fb950;
+        --red: #f85149;
+        --yellow: #d29922;
+        --bun: #f472b6;
+        --deno: #22d3ee;
+        --node: #4ade80;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: 2rem;
+        max-width: 960px;
+        margin: 0 auto;
+        line-height: 1.5;
+      }
+      h1 {
+        font-size: 1.75rem;
+        margin-bottom: 0.25rem;
+      }
+      h2 {
+        font-size: 1.25rem;
+        margin: 2rem 0 1rem;
+        color: var(--accent);
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 0.5rem;
+      }
+      h3 {
+        font-size: 1rem;
+        margin: 1.5rem 0 0.75rem;
+        color: var(--muted);
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 0.85rem;
+        margin-bottom: 2rem;
+      }
+      .meta span {
+        margin-right: 1.5rem;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin: 1rem 0;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 1.25rem;
+      }
+      .card .label {
+        font-size: 0.75rem;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .card .value {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin: 0.25rem 0;
+      }
+      .card .sub {
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      .card.bun .value {
+        color: var(--bun);
+      }
+      .card.deno .value {
+        color: var(--deno);
+      }
+      .card.node .value {
+        color: var(--node);
+      }
+      .bar-chart {
+        margin: 1rem 0;
+      }
+      .bar-row {
+        display: flex;
+        align-items: center;
+        margin: 0.4rem 0;
+      }
+      .bar-label {
+        width: 50px;
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+      .bar-track {
+        flex: 1;
+        height: 28px;
+        background: var(--surface);
+        border-radius: 4px;
+        overflow: hidden;
+        position: relative;
+        margin: 0 0.75rem;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        padding-left: 8px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--bg);
+        min-width: 40px;
+        transition: width 0.6s ease;
+      }
+      .bar-fill.bun {
+        background: var(--bun);
+      }
+      .bar-fill.deno {
+        background: var(--deno);
+      }
+      .bar-fill.node {
+        background: var(--node);
+      }
+      .bar-value {
+        font-size: 0.85rem;
+        width: 70px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0.75rem 0;
+        font-size: 0.85rem;
+      }
+      th {
+        text-align: left;
+        padding: 0.5rem 0.75rem;
+        border-bottom: 2px solid var(--border);
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      td {
+        padding: 0.5rem 0.75rem;
+        border-bottom: 1px solid var(--border);
+        font-variant-numeric: tabular-nums;
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      .pass {
+        color: var(--green);
+        font-weight: 600;
+      }
+      .fail {
+        color: var(--red);
+        font-weight: 600;
+      }
+      .tag {
+        display: inline-block;
+        padding: 0.15rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+      .tag.pass {
+        background: rgba(63, 185, 80, 0.15);
+      }
+      .tag.fail {
+        background: rgba(248, 81, 73, 0.15);
+      }
+      .opt-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin: 1rem 0;
+      }
+      .note {
+        background: var(--surface);
+        border-left: 3px solid var(--accent);
+        padding: 0.75rem 1rem;
+        margin: 1rem 0;
+        font-size: 0.85rem;
+        color: var(--muted);
+        border-radius: 0 4px 4px 0;
+      }
+      .note a {
+        color: var(--accent);
+      }
+      #drop-zone {
+        border: 2px dashed var(--border);
+        border-radius: 8px;
+        padding: 3rem;
+        text-align: center;
+        color: var(--muted);
+        margin: 2rem 0;
+        cursor: pointer;
+        transition: border-color 0.2s;
+      }
+      #drop-zone:hover,
+      #drop-zone.active {
+        border-color: var(--accent);
+        color: var(--text);
+      }
+      #drop-zone.hidden {
+        display: none;
+      }
+      #report.hidden {
+        display: none;
+      }
+      .versions {
+        display: flex;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+        margin: 0.5rem 0;
+      }
+      .versions .v {
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      .versions .v strong {
+        color: var(--text);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Single Binary Compilation</h1>
+    <p class="meta">Bun vs Deno vs Node.js</p>
+
+    <div id="drop-zone" onclick="document.getElementById('file-input').click()">
+      Drop <code>results.json</code> here or click to load
+      <input type="file" id="file-input" accept=".json" style="display: none" />
+    </div>
+
+    <div id="report" class="hidden"></div>
+
+    <script>
+      function render(d) {
+        document.getElementById("drop-zone").classList.add("hidden")
+        const r = document.getElementById("report")
+        r.classList.remove("hidden")
+
+        const b = d.baselines
+        const fastest = b.reduce((a, c) => (c.startup.median < a.startup.median ? c : a))
+        const largest = Math.max(...b.map((x) => x.startup.median))
+        const largestFR = Math.max(...b.map((x) => x.fileRead.median))
+        const largestSize = Math.max(...b.map((x) => x.size))
+        const colors = { bun: "bun", deno: "deno", node: "node" }
+        const pf = (v) =>
+          v ? '<span class="tag pass">PASS</span>' : '<span class="tag fail">FAIL</span>'
+        const fmt = (n) => (typeof n === "number" ? n.toFixed(2) : n)
+        const fmtSize = (n) =>
+          n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : (n / 1024).toFixed(0) + " KB"
+        const fmtBytes = (n) => n.toLocaleString()
+        const pct = (val, max) => Math.max(5, (val / max) * 100)
+
+        r.innerHTML = `
+    <div class="meta">
+      <span>${d.meta.date.replace("T", " ").replace("Z", " UTC")}</span>
+      <span>${d.meta.platform}</span>
+      <span>${d.meta.runs} runs</span>
+    </div>
+
+    <h2>Binary Size</h2>
+    <div class="grid">
+      ${b
+        .map(
+          (x) => `<div class="card ${colors[x.name]}">
+        <div class="label">${x.name}</div>
+        <div class="value">${fmtSize(x.size)}</div>
+        <div class="sub">${fmtBytes(x.size)} bytes</div>
+      </div>`,
+        )
+        .join("")}
+    </div>
+    <div class="bar-chart">
+      ${b
+        .map(
+          (x) => `<div class="bar-row">
+        <div class="bar-label">${x.name}</div>
+        <div class="bar-track"><div class="bar-fill ${colors[x.name]}" style="width:${pct(x.size, largestSize)}%">${fmtSize(x.size)}</div></div>
+      </div>`,
+        )
+        .join("")}
+    </div>
+
+    <h2>Startup Time</h2>
+    <div class="grid">
+      ${b
+        .map(
+          (x) => `<div class="card ${colors[x.name]}">
+        <div class="label">${x.name}</div>
+        <div class="value">${fmt(x.startup.median)}ms</div>
+        <div class="sub">median &middot; mean ${fmt(x.startup.mean)}ms &middot; p95 ${fmt(x.startup.p95)}ms</div>
+      </div>`,
+        )
+        .join("")}
+    </div>
+    <div class="bar-chart">
+      ${b
+        .map(
+          (x) => `<div class="bar-row">
+        <div class="bar-label">${x.name}</div>
+        <div class="bar-track"><div class="bar-fill ${colors[x.name]}" style="width:${pct(x.startup.median, largest)}%">${fmt(x.startup.median)}ms</div></div>
+      </div>`,
+        )
+        .join("")}
+    </div>
+
+    <h2>Startup + File Read</h2>
+    <div class="bar-chart">
+      ${b
+        .map(
+          (x) => `<div class="bar-row">
+        <div class="bar-label">${x.name}</div>
+        <div class="bar-track"><div class="bar-fill ${colors[x.name]}" style="width:${pct(x.fileRead.median, largestFR)}%">${fmt(x.fileRead.median)}ms</div></div>
+        <div class="bar-value">${fmt(x.fileRead.mean)}ms avg</div>
+      </div>`,
+        )
+        .join("")}
+    </div>
+
+    <h2>Feature Tests</h2>
+    <table>
+      <thead><tr><th>Runtime</th><th>fs (relative)</th><th>fs (absolute)</th><th>fs (~/)</th><th>import(.ts)</th><th>import(.js)</th></tr></thead>
+      <tbody>
+        ${b
+          .map(
+            (x) => `<tr>
+          <td><strong>${x.name}</strong></td>
+          <td>${pf(x.features.fsRelative)}</td>
+          <td>${pf(x.features.fsAbsolute)}</td>
+          <td>${pf(x.features.fsTilde)}</td>
+          <td>${pf(x.features.importTs)}</td>
+          <td>${pf(x.features.importJs)}</td>
+        </tr>`,
+          )
+          .join("")}
+      </tbody>
+    </table>
+    <div class="note">
+      Node SEA <code>import()</code> only resolves built-in modules
+      (<a href="https://nodejs.org/api/single-executable-applications.html">docs</a>).
+      <code>module.createRequire()</code> can load both <code>.ts</code> and <code>.js</code> as a workaround.
+    </div>
+
+    <h2>Optimization Variants</h2>
+    <div class="opt-grid">
+      <div>
+        <h3>Bun</h3>
+        <table>
+          <thead><tr><th>Variant</th><th>Flags</th><th>Median</th></tr></thead>
+          <tbody>
+            ${d.optimizations.bun
+              .map(
+                (x) => `<tr>
+              <td><strong>${x.name}</strong></td>
+              <td><code>${x.flags}</code></td>
+              <td>${fmt(x.startup.median)}ms</td>
+            </tr>`,
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3>Node (tsdown seaConfig)</h3>
+        <table>
+          <thead><tr><th>Variant</th><th>Config</th><th>Median</th></tr></thead>
+          <tbody>
+            ${d.optimizations.node
+              .map(
+                (x) => `<tr>
+              <td><strong>${x.name}</strong></td>
+              <td><code>${x.config}</code></td>
+              <td>${fmt(x.startup.median)}ms</td>
+            </tr>`,
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2>Versions</h2>
+    <div class="versions">
+      <div class="v"><strong>bun</strong> ${d.meta.versions.bun}</div>
+      <div class="v"><strong>deno</strong> ${d.meta.versions.deno}</div>
+      <div class="v"><strong>node</strong> ${d.meta.versions.node}</div>
+      <div class="v"><strong>tsdown</strong> ${d.meta.versions.tsdown}</div>
+    </div>
+  `
+      }
+
+      function loadFile(file) {
+        const reader = new FileReader()
+        reader.onload = (e) => render(JSON.parse(e.target.result))
+        reader.readAsText(file)
+      }
+
+      // File input
+      document.getElementById("file-input").addEventListener("change", (e) => {
+        if (e.target.files[0]) loadFile(e.target.files[0])
+      })
+
+      // Drag and drop
+      const dz = document.getElementById("drop-zone")
+      dz.addEventListener("dragover", (e) => {
+        e.preventDefault()
+        dz.classList.add("active")
+      })
+      dz.addEventListener("dragleave", () => dz.classList.remove("active"))
+      dz.addEventListener("drop", (e) => {
+        e.preventDefault()
+        dz.classList.remove("active")
+        if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0])
+      })
+
+      // Auto-load results.json from same directory
+      fetch("results.json")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d) render(d)
+        })
+        .catch(() => {})
+    </script>
+  </body>
+</html>
